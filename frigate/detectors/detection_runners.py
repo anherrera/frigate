@@ -608,6 +608,8 @@ def get_optimized_runner(
     if (
         CudaGraphRunner.is_model_supported(model_type)
         and providers[0] == "CUDAExecutionProvider"
+        # GB10 (sm_121): CUDA graphs can crash the detector under sustained load
+        and os.environ.get("FRIGATE_DISABLE_CUDA_GRAPHS") != "1"
     ):
         options[0] = {
             **options[0],

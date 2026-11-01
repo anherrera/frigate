@@ -80,17 +80,10 @@ RUN pip3 uninstall -y onnxruntime onnxruntime-gpu 2>/dev/null; \
 WORKDIR /opt/frigate/
 COPY --from=rootfs / /
 
-# Defensive runtime patches for Blackwell sm_121. piotr-siedlak/frigate-gb10
-# found these avoid intermittent PTX / graph-fusion crashes on GB10; we
-# haven't reproduced them under short smoke loads, but the cost is nil
-# and the failure mode is "detector process dies under sustained load."
-# The is_cpu_complex_model patch was dropped for 0.18: upstream replaced it with
-# per-model get_ort_session_options(), and forcing BASIC there breaks jina_v2.
-# grep first so the build fails loudly if upstream renames the target again.
-RUN grep -q 'CudaGraphRunner\.is_model_supported(model_type)' \
-        /opt/frigate/frigate/detectors/detection_runners.py \
-    && sed -i 's/CudaGraphRunner\.is_model_supported(model_type)/False/' \
-        /opt/frigate/frigate/detectors/detection_runners.py
+# CUDA graphs off on GB10 (see frigate/detectors/detection_runners.py).
+# piotr-siedlak/frigate-gb10 found they cause intermittent crashes on sm_121 under
+# sustained load; we haven't reproduced it. Set to 0 at runtime to A/B.
+ENV FRIGATE_DISABLE_CUDA_GRAPHS=1
 
 RUN echo "/usr/local/cuda/lib64" > /etc/ld.so.conf.d/cuda.conf \
     && ldconfig
