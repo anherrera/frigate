@@ -18,6 +18,9 @@ FROM ${BASE_IMAGE} AS ort-build
 ARG DEBIAN_FRONTEND
 ARG ORT_VERSION
 ARG CUDA_ARCHITECTURES
+# Compile jobs for the onnxruntime build. All 20 cores ran the GB10 package to 88 °C;
+# the box has a hard-power-off history under sustained heat.
+ARG ORT_JOBS=8
 
 # Toolchain + deadsnakes python 3.11 (to match frigate's ABI).
 RUN apt-get -qq update \
@@ -51,7 +54,7 @@ ENV CCACHE_DIR=/root/.ccache CCACHE_MAXSIZE=4G
 
 RUN --mount=type=cache,target=/root/.ccache \
     export PATH="/usr/lib/ccache:$PATH" \
-    && ./build.sh --config Release --parallel \
+    && ./build.sh --config Release --parallel ${ORT_JOBS} \
        --use_cuda \
        --cuda_home /usr/local/cuda \
        --cudnn_home /usr \
